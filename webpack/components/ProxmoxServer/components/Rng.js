@@ -45,7 +45,7 @@ const Rng = ({ initialRng, paramScope }) => {
         onClick={addRng}
         isDisabled={Boolean(rng)}
       >
-        {__('Add ViritIO RNG')}
+        {__('Add VirtIO RNG')}
       </Button>
       {rng && (
         <div style={{ marginTop: '2rem' }}>
@@ -57,7 +57,7 @@ const Rng = ({ initialRng, paramScope }) => {
             }}
           >
             <Title ouiaId="proxmox-server-hardware-rng" headingLevel="h4">
-              {__('ViritIO RNG')}
+              {__('VirtIO RNG')}
             </Title>
             <button
               type="button"

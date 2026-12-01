@@ -65,10 +65,6 @@ package_upgrade: true
 <% end -%>
 
 runcmd:
-<% if rhel_compatible -%>
-- |
-<%= indent(2) { snippet('epel') } %>
-<% end -%>
 - |
 <%= indent(2) { snippet('remote_execution_ssh_keys') } %>
 <% if chef_enabled -%>

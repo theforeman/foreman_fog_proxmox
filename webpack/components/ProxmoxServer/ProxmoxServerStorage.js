@@ -9,6 +9,7 @@ import {
   Spinner,
   Bullseye,
   Divider,
+  Flex,
 } from '@patternfly/react-core';
 import { TimesIcon } from '@patternfly/react-icons';
 import { sprintf, translate as __ } from 'foremanReact/common/I18n';
@@ -406,32 +407,34 @@ const ProxmoxServerStorage = ({
   return (
     <div>
       <PageSection padding={{ default: 'noPadding' }}>
-        <Button
-          ouiaId="proxmox-server-storage-cdrom"
-          onClick={addCDRom}
-          variant="secondary"
-          isDisabled={cdRom}
-        >
-          {' '}
-          {__('Add CD-ROM')}
-        </Button>
-        {'  '}
-        <Button
-          ouiaId="proxmox-server-storage-harddisk"
-          onClick={addHardDisk}
-          variant="secondary"
-        >
-          {__('Add HardDisk')}
-        </Button>
-        {'  '}
-        <Button
-          ouiaId="proxmox-server-storage-efidisk"
-          onClick={addEfiDisk}
-          variant="secondary"
-          isDisabled={efiDisk}
-        >
-          {__('Add Efi Disk')}
-        </Button>
+        <Flex gap={{ default: 'gapSm' }}>
+          <Button
+            ouiaId="proxmox-server-storage-cdrom"
+            onClick={addCDRom}
+            variant="secondary"
+            style={{ width: 'auto' }}
+            isDisabled={cdRom}
+          >
+            {__('Add CD-ROM')}
+          </Button>
+          <Button
+            ouiaId="proxmox-server-storage-harddisk"
+            onClick={addHardDisk}
+            variant="secondary"
+            style={{ width: 'auto' }}
+          >
+            {__('Add HardDisk')}
+          </Button>
+          <Button
+            ouiaId="proxmox-server-storage-efidisk"
+            onClick={addEfiDisk}
+            variant="secondary"
+            style={{ width: 'auto' }}
+            isDisabled={efiDisk}
+          >
+            {__('Add Efi Disk')}
+          </Button>
+        </Flex>
         {templateDiskSlotList.length > 0 && (
           <WarningMessage
             id="helper-template-reserved-slots"

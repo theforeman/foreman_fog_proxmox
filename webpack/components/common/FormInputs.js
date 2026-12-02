@@ -1,7 +1,7 @@
 import React, { Fragment } from 'react';
-import { FieldLevelHelp } from 'patternfly-react';
-import { Tooltip } from '@patternfly/react-core';
 import PropTypes from 'prop-types';
+import { Tooltip } from '@patternfly/react-core';
+import FieldLevelHelp from './FieldLevelHelp';
 
 const InputField = ({
   name,
@@ -41,7 +41,7 @@ const InputField = ({
           rows="3"
           cols="50"
           placeholder={placeholder}
-          value={value}
+          value={value ?? ''}
           onChange={onChange}
         />
       );
@@ -53,7 +53,7 @@ const InputField = ({
           readOnly={readOnly}
           name={name}
           className="without_select2 form-control"
-          value={value}
+          value={value ?? ''}
           onChange={onChange}
         >
           {renderOptions(options)}
@@ -66,7 +66,7 @@ const InputField = ({
           name={name}
           type={type}
           className=""
-          value={value}
+          value={value ?? ''}
           checked={checked}
           onChange={onChange}
           disabled={disabled}
@@ -81,7 +81,7 @@ const InputField = ({
           type={type}
           className="form-control"
           placeholder={placeholder}
-          value={value}
+          value={value ?? ''}
           onChange={onChange}
           disabled={disabled}
           readOnly={readOnly}

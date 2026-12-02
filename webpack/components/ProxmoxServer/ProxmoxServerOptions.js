@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import PropTypes from 'prop-types';
-import { FieldLevelHelp } from 'patternfly-react';
 import { translate as __ } from 'foremanReact/common/I18n';
 import InputField from '../common/FormInputs';
+import FieldLevelHelp from '../common/FieldLevelHelp';
 import ProxmoxComputeSelectors from '../ProxmoxComputeSelectors';
 import { useBios } from '../ProxmoxBiosContext';
 import SecureBoot, { normalizeFirmwareOptions } from './components/SecureBoot';

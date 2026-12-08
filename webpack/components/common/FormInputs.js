@@ -1,7 +1,25 @@
 import React, { Fragment } from 'react';
-import { FieldLevelHelp } from 'patternfly-react';
-import { Tooltip } from '@patternfly/react-core';
 import PropTypes from 'prop-types';
+import { Tooltip } from '@patternfly/react-core';
+
+const FieldLevelHelp = ({ content, buttonClass }) => (
+  <Tooltip content={content} position="top">
+    <button
+      type="button"
+      className={buttonClass || 'field-help'}
+      aria-label="field help"
+      style={{
+        background: 'none',
+        border: 'none',
+        padding: 0,
+        cursor: 'pointer',
+        color: 'var(--pf-global--Color--200)',
+      }}
+    >
+      <i className="fas fa-question-circle" />
+    </button>
+  </Tooltip>
+);
 
 const InputField = ({
   name,
@@ -166,4 +184,12 @@ InputField.defaultProps = {
   placeholder: '',
 };
 
+FieldLevelHelp.propTypes = {
+  content: PropTypes.node.isRequired,
+  buttonClass: PropTypes.string,
+};
+
+FieldLevelHelp.defaultProps = {
+  buttonClass: undefined,
+};
 export default InputField;

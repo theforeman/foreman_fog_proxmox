@@ -36,9 +36,10 @@ module ForemanFogProxmox
       { storage_type: 'cloud_init', id: 'ide0', storage: storages.first&.identity.to_s, media: 'cdrom' }
     end
 
-    def hard_disk_typed_defaults(vm_type)
+    def hard_disk_typed_defaults(vm_type, node: nil, node_storages: nil)
       options = {}
-      volume_attributes_h = { storage: storages.first&.identity.to_s, size: '8' }
+      node_storages ||= default_storages(node: node)
+      volume_attributes_h = { storage: node_storages.first&.identity.to_s, size: '8' }
       case vm_type
       when 'qemu'
         controller = 'virtio'
@@ -74,15 +75,18 @@ module ForemanFogProxmox
       { id: id, compute_attributes: { model: 'virtio', name: 'eth0', bridge: bridges.first&.identity.to_s } }
     end
 
-    def interface_typed_defaults(type)
+    def interface_typed_defaults(type, node: nil)
       interface_attributes_h = { id: 'net0', compute_attributes: {} }
+      if %w[qemu lxc].include?(type)
+        node_bridges = node ? bridges(node.node, node: node) : bridges
+      end
       if type == 'qemu'
         interface_attributes_h[:compute_attributes] =
-          { model: 'virtio', bridge: bridges.first&.identity.to_s }
+          { model: 'virtio', bridge: node_bridges.first&.identity.to_s }
       end
       if type == 'lxc'
         interface_attributes_h[:compute_attributes] =
-          { name: 'eth0', bridge: bridges.first&.identity.to_s, dhcp: 1, dhcp6: 1 }
+          { name: 'eth0', bridge: node_bridges.first&.identity.to_s, dhcp: 1, dhcp6: 1 }
       end
       interface_attributes_h
     end
@@ -110,32 +114,35 @@ module ForemanFogProxmox
       default_node.servers.next_id
     end
 
-    def add_default_typed_interface(type, new_attr)
+    def add_default_typed_interface(type, new_attr, node: nil)
       interfaces_attributes = []
-      interfaces_attributes.push(interface_typed_defaults(type))
+      interfaces_attributes.push(interface_typed_defaults(type, node: node))
       new_attr = new_attr.merge(interfaces_attributes: interfaces_attributes.map.with_index.to_h.invert)
       logger.debug("add_default_typed_interface(#{type}) to new_attr=#{new_attr}")
       new_attr
     end
 
-    def add_default_typed_volume(new_attr)
+    def add_default_typed_volume(new_attr, node: nil)
+      node_storages = default_storages(node: node)
       volumes_attributes = []
-      volumes_attributes.push(hard_disk_typed_defaults('qemu'))
-      volumes_attributes.push(hard_disk_typed_defaults('lxc'))
+      volumes_attributes.push(hard_disk_typed_defaults('qemu', node_storages: node_storages))
+      volumes_attributes.push(hard_disk_typed_defaults('lxc', node_storages: node_storages))
       new_attr = new_attr.merge(volumes_attributes: volumes_attributes.map.with_index.to_h.invert)
       logger.debug("add_default_typed_volume(#{type}) to new_attr=#{new_attr}")
       new_attr
     end
 
-    def vm_instance_defaults
-      super.merge(vmid: next_vmid, node_id: default_node_id, type: 'qemu')
+    def vm_instance_defaults(node: nil)
+      node ||= default_node
+      super().merge(vmid: node.servers.next_id, node_id: node.node, type: 'qemu')
     end
 
-    def vm_typed_instance_defaults(type)
-      defaults = vm_instance_defaults
+    def vm_typed_instance_defaults(type, node: nil)
+      node ||= default_node
+      defaults = vm_instance_defaults(node: node)
       defaults = defaults.merge(config_attributes: config_attributes(type))
-      defaults = add_default_typed_volume(defaults)
-      add_default_typed_interface(type, defaults)
+      defaults = add_default_typed_volume(defaults, node: node)
+      add_default_typed_interface(type, defaults, node: node)
     end
 
     def config_attributes(type = 'qemu')
@@ -221,7 +228,7 @@ module ForemanFogProxmox
       new_attr_type ||= type
       logger.debug("new_typed_vm(#{type}): new_attr_type=#{new_attr_type}")
       logger.debug("new_typed_vm(#{type}): new_attr=#{new_attr}'")
-      options = (!new_attr.key?('vmid') || ForemanFogProxmox::Value.empty?(new_attr['vmid'])) ? vm_typed_instance_defaults(type).merge(new_attr).merge(type: type) : new_attr
+      options = (!new_attr.key?('vmid') || ForemanFogProxmox::Value.empty?(new_attr['vmid'])) ? vm_typed_instance_defaults(type, node: node).merge(new_attr).merge(type: type) : new_attr
       options = process_firmware_attributes(options, type)
       logger.debug("new_typed_vm(#{type}): options=#{options}")
       vm_h = parse_typed_vm(options, type).deep_symbolize_keys
@@ -230,11 +237,17 @@ module ForemanFogProxmox
       add_iso_upload_storage_attribute(vm_h, options, type)
       add_full_clone_attribute(vm_h, options)
       logger.debug("new_typed_vm(#{type}): vm_h=#{vm_h}")
-      vm_h = vm_h.merge(vm_typed_instance_defaults(type)) if vm_h.empty?
+      vm_h = vm_h.merge(vm_typed_instance_defaults(type, node: node)) if vm_h.empty?
       logger.debug(format(_('new_typed_vm(%<type>s) with vm_typed_instance_defaults: vm_h=%<vm_h>s'), type: type, vm_h: vm_h))
       node.send(vm_collection(type)).new(vm_h)
     end
     # rubocop:enable Metrics/AbcSize
+
+    private
+
+    def default_storages(node: nil)
+      node ? storages(node.node, 'images', node: node) : storages
+    end
   end
 end
 

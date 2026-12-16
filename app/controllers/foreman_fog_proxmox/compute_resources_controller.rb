@@ -159,7 +159,7 @@ module ForemanFogProxmox
     def extract_storages(compute_resource, nodes)
       nodes.flat_map do |node|
         node_id = node.node
-        Array(compute_resource.storages(node_id, nil)).map do |storage|
+        Array(compute_resource.storages(nil, nil, node: node)).map do |storage|
           h = storage.respond_to?(:as_json) ? storage.as_json : storage
           {
             storage: (h[:storage] || h['storage']),
@@ -177,7 +177,7 @@ module ForemanFogProxmox
     def extract_bridges(compute_resource, nodes)
       nodes.flat_map do |node|
         node_id = node.node
-        Array(compute_resource.bridges(node_id)).map do |bridge|
+        Array(compute_resource.bridges(node: node)).map do |bridge|
           h = bridge.respond_to?(:as_json) ? bridge.as_json : bridge
           {
             node_id: node_id,

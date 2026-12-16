@@ -76,21 +76,17 @@ module ForemanFogProxmox
     end
 
     def find_vm_by_uuid(uuid)
-      # look for the uuid on all known nodes
       vm = nil
       vmid = extract_vmid(uuid)
-      offline_nodes = []
-      nodes.each do |node|
-        unless online_node?(node)
-          offline_nodes << node.node
-          next
+      known_nodes = nodes
+      offline_nodes = known_nodes.reject { |node| online_node?(node) }.map(&:node)
+      resource = find_cluster_vm(vmid)
+      if resource
+        node = known_nodes.find { |candidate| candidate.node == resource['node'] }
+        if online_node?(node)
+          vm = find_vm_in_servers_by_vmid(node.send(vm_collection(resource['type'])), vmid)
+          logger.debug("found vm #{vmid} on node #{node.node}") if vm
         end
-
-        vm = find_vm_in_servers_by_vmid(node.servers, vmid)
-        vm ||= find_vm_in_servers_by_vmid(node.containers, vmid)
-        next if vm.nil?
-        logger.debug("found vm #{vmid} on node #{node.node}")
-        break
       end
       raise Foreman::Exception, "Cannot locate VM #{vmid}. Some Proxmox nodes are offline: #{offline_nodes.join(', ')}" if vm.nil? && offline_nodes.any?
 
@@ -109,6 +105,15 @@ module ForemanFogProxmox
     end
 
     private
+
+    def find_cluster_vm(vmid)
+      return if ForemanFogProxmox::Value.empty?(vmid)
+
+      vm_types = %w[qemu lxc]
+      client.list_cluster_resources(type: 'vm').find do |entry|
+        entry['vmid'].to_s == vmid && vm_types.include?(entry['type'])
+      end
+    end
 
     def attach_compute_resource_id(virtual_machine)
       return virtual_machine if virtual_machine.nil?

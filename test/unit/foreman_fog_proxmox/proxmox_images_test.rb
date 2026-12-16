@@ -98,18 +98,19 @@ module ForemanFogProxmox
         it "resolves a listed #{type} template to the full VM object" do
           cr = FactoryBot.build_stubbed(:proxmox_cr)
           client = mock('client')
-          resource = { 'vmid' => 100, 'type' => type, 'template' => 1, 'name' => 'template' }
-          client.expects(:list_cluster_resources).with(type: 'vm').once.returns([resource])
+          resource = { 'vmid' => 100, 'node' => 'pve1', 'type' => type, 'template' => 1, 'name' => 'template' }
+          client.expects(:list_cluster_resources).with(type: 'vm').twice.returns([resource])
           cr.stubs(:client).returns(client)
           cr.stubs(:pool_owner)
 
           vm = mock('full VM')
           servers = mock('servers')
           containers = mock('containers')
-          servers.expects(:get).with('100').returns(type == 'qemu' ? vm : nil)
           if type == 'lxc'
+            servers.expects(:get).never
             containers.expects(:get).with('100').returns(vm)
           else
+            servers.expects(:get).with('100').returns(vm)
             containers.expects(:get).never
           end
           cr.stubs(:nodes).returns([stub('node', node: 'pve1', status: 'online', servers: servers, containers: containers)])
@@ -119,10 +120,30 @@ module ForemanFogProxmox
           assert_equal "#{cr.id}_100", image.id
           assert_same vm, cr.template(image.id)
         end
+
+        it "returns nil when a listed #{type} template disappears before resolution" do
+          cr = FactoryBot.build_stubbed(:proxmox_cr)
+          resource = { 'vmid' => 100, 'node' => 'pve1', 'type' => type, 'template' => 1, 'name' => 'template' }
+          client = mock('client')
+          client.expects(:list_cluster_resources).with(type: 'vm').twice.returns([resource], [])
+          cr.stubs(:client).returns(client)
+          node = stub(node: 'pve1', status: 'online')
+          node.expects(:servers).never
+          node.expects(:containers).never
+          cr.stubs(:nodes).returns([node])
+
+          image = cr.available_images.first
+
+          assert_equal "#{cr.id}_100", image.id
+          assert_nil cr.template(image.id)
+        end
       end
 
       it 'returns nil when the template no longer exists' do
         cr = FactoryBot.build_stubbed(:proxmox_cr)
+        client = mock('client')
+        client.expects(:list_cluster_resources).with(type: 'vm').once.returns([])
+        cr.stubs(:client).returns(client)
         cr.expects(:templates).never
         cr.stubs(:nodes).returns([])
 

@@ -43,8 +43,8 @@ module ForemanFogProxmox
       node&.status == 'online'
     end
 
-    def storages(node_id = default_node_id, type = 'images')
-      node = client.nodes.get node_id
+    def storages(node_id = nil, type = 'images', node: nil)
+      node ||= client.nodes.get(node_id || default_node_id)
       node ||= default_node
       return [] unless online_node?(node)
 
@@ -53,11 +53,15 @@ module ForemanFogProxmox
       storages.reject { |s| s.enabled.to_i.zero? || s.active.to_i.zero? }.sort_by(&:storage)
     end
 
-    def bridges(node_id = default_node_id)
-      node = network_client.nodes.get node_id
-      node ||= network_client.nodes.first
+    def bridges(node_id = nil, node: nil)
+      supplied_node = node
+      unless node
+        node = network_client.nodes.get(node_id || default_node_id)
+        node ||= network_client.nodes.first
+      end
       return [] unless online_node?(node)
 
+      node = network_client.nodes.new(node: node.node, status: node.status) if supplied_node
       bridges = node.networks.all(type: 'any_bridge')
       bridges.sort_by(&:iface)
     end

@@ -76,9 +76,69 @@ module ForemanFogProxmox
       end
     end
 
+    describe 'VM defaults with a supplied node' do
+      %w[qemu lxc].each do |vm_type|
+        it "reuses the selected node for #{vm_type} initialization" do
+          cr = FactoryBot.build_stubbed(:proxmox_cr)
+          node = stub(node: 'pve1', servers: stub(next_id: 100))
+          cr.expects(:default_node).never
+          cr.expects(:default_node_id).never
+          cr.expects(:storages).with('pve1', 'images', node: node).once.returns([stub(identity: 'local')])
+          cr.expects(:bridges).with('pve1', node: node).once.returns([stub(identity: 'vmbr0')])
+
+          defaults = cr.vm_typed_instance_defaults(vm_type, node: node)
+
+          assert_equal 'pve1', defaults[:node_id]
+          assert_equal 100, defaults[:vmid]
+          assert_equal 'local', defaults[:volumes_attributes][0][:storage]
+          assert_equal 'local', defaults[:volumes_attributes][1][:storage]
+          assert_equal 'vmbr0', defaults[:interfaces_attributes][0][:compute_attributes][:bridge]
+        end
+      end
+    end
+
     describe 'new_vm' do
       before do
         @cr = FactoryBot.build_stubbed(:proxmox_cr)
+      end
+
+      %w[qemu lxc].each do |vm_type|
+        it "passes the selected node to #{vm_type} defaults when vmid is missing" do
+          attributes = { 'node_id' => 'pve1', 'type' => vm_type }.with_indifferent_access
+          defaults = { vmid: 100, node_id: 'pve1', type: vm_type }.with_indifferent_access
+          collection = mock('VM collection')
+          node = stub
+          node.stubs(vm_collection(vm_type)).returns(collection)
+          nodes = mock('nodes')
+          nodes.expects(:get).with('pve1').once.returns(node)
+          @cr.stubs(:client).returns(stub(nodes: nodes))
+          @cr.expects(:default_node).never
+          @cr.expects(:vm_typed_instance_defaults).with(vm_type, node: node).once.returns(defaults)
+          @cr.expects(:parse_typed_vm).with(defaults, vm_type).returns(defaults)
+          vm = mock('vm')
+          collection.expects(:new).with(defaults.deep_symbolize_keys).returns(vm)
+
+          assert_same vm, @cr.new_typed_vm(attributes, vm_type)
+        end
+
+        it "passes the selected node to #{vm_type} defaults when parsed attributes are empty" do
+          attributes = { 'vmid' => '100', 'node_id' => 'pve1', 'type' => vm_type }.with_indifferent_access
+          defaults = { vmid: 100, node_id: 'pve1', type: vm_type }.with_indifferent_access
+          collection = mock('VM collection')
+          node = stub(servers: stub(id_valid?: true))
+          node.stubs(vm_collection(vm_type)).returns(collection)
+          collection.stubs(:id_valid?).with(100).returns(true) if vm_type == 'qemu'
+          nodes = mock('nodes')
+          nodes.expects(:get).with('pve1').once.returns(node)
+          @cr.stubs(:client).returns(stub(nodes: nodes))
+          @cr.expects(:default_node).never
+          @cr.expects(:parse_typed_vm).with(attributes, vm_type).returns({})
+          @cr.expects(:vm_typed_instance_defaults).with(vm_type, node: node).once.returns(defaults)
+          vm = mock('vm')
+          collection.expects(:new).with(defaults).returns(vm)
+
+          assert_same vm, @cr.new_typed_vm(attributes, vm_type)
+        end
       end
 
       it 'new server with attr empty' do

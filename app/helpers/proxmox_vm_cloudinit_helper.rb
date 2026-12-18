@@ -57,7 +57,7 @@ module ProxmoxVMCloudinitHelper
     end
     logger.debug("Generating cloud-init ISO at #{iso}")
     stdout, stderr, status = Open3.capture3(*generate_iso_command(iso, files))
-    raise Foreman::Exception, N_("ISO build failed: #{stderr.presence || stdout}") unless status.success?
+    raise Foreman::Exception, format(N_('ISO build failed: %<error>s'), error: stderr.presence || stdout) unless status.success?
 
     yield iso
   ensure

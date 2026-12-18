@@ -57,9 +57,9 @@ module ProxmoxVMCloudinitHelper
     end
     logger.debug("Generating cloud-init ISO at #{iso}")
     stdout, stderr, status = Open3.capture3(*generate_iso_command(iso, files))
-    raise Foreman::Exception, N_("ISO build failed: #{stderr.presence || stdout}") unless status.success?
+    return yield iso if status.success?
 
-    yield iso
+    raise Foreman::Exception.new(N_('ISO build failed: %<error>s'), error: stderr.presence || stdout)
   ensure
     delete_temp_dir(wd) if wd && Dir.exist?(wd)
   end

@@ -86,6 +86,34 @@ module ForemanFogProxmox
         cr.create_vm(args)
       end
 
+      it 'keeps a configured boot order for a network-provisioned server' do
+        args = { vmid: '100', type: 'qemu', node_id: 'proxmox', start: '0', config_attributes: { boot: 'order=net0;scsi0;scsi1' } }
+        servers = mock('servers')
+        servers.stubs(:id_valid?).returns(true)
+        vm = mock('vm')
+        servers.expects(:create).with(args).returns(vm)
+        cr = mock_node_servers(ForemanFogProxmox::Proxmox.new, servers)
+        cr.stubs(:parse_typed_vm).with(args, 'qemu').returns(args)
+        cr.expects(:update_boot_order).never
+        vm.expects(:update).never
+
+        cr.create_vm(args)
+      end
+
+      it 'keeps a configured boot order given with string keys' do
+        args = ActiveSupport::HashWithIndifferentAccess.new('vmid' => '100', 'type' => 'qemu', 'node_id' => 'proxmox', 'start' => '0',
+                                                            'config_attributes' => { 'boot' => 'order=net0;scsi0;scsi1' })
+        servers = mock('servers')
+        servers.stubs(:id_valid?).returns(true)
+        vm = mock('vm')
+        servers.stubs(:create).returns(vm)
+        cr = mock_node_servers(ForemanFogProxmox::Proxmox.new, servers)
+        cr.stubs(:parse_typed_vm).returns(args)
+        cr.expects(:update_boot_order).never
+
+        cr.create_vm(args)
+      end
+
       it 'leaves server stopped when startup is requested' do
         args = { vmid: '100', type: 'qemu', node_id: 'proxmox', start: '1' }
         servers = mock('servers')

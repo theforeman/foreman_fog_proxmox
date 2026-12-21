@@ -38,7 +38,7 @@ module ForemanFogProxmox
       else
         logger.warn("create vm: args=#{args}")
         vm = node.send(vm_collection(type)).create(parse_typed_vm(args, type))
-        if type == 'qemu' && vm
+        if type == 'qemu' && vm && !boot_order_configured?(args)
           boot_order = update_boot_order(vm, exclude_cdrom: true, include_network: true)
           vm.update(boot_order) if boot_order
         end
@@ -48,6 +48,14 @@ module ForemanFogProxmox
       logger.warn("failed to create vm: #{e}")
       destroy_vm id.to_s + '_' + vm.vmid.to_s if vm
       raise e
+    end
+
+    # A boot order set in the compute attributes is kept as given. Generating it
+    # from the VM's disks would depend on the order the Proxmox API returns them,
+    # which is not deterministic for VMs with more than one disk.
+    def boot_order_configured?(args)
+      config = args[:config_attributes] || args['config_attributes'] || {}
+      (config[:boot] || config['boot']).present?
     end
 
     def assign_vmid(vmid, node, log: true)

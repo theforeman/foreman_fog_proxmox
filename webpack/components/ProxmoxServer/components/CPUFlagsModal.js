@@ -1,5 +1,6 @@
 import React from 'react';
-import { Modal, Button } from '@patternfly/react-core';
+import { Button } from '@patternfly/react-core';
+import { Modal } from '@patternfly/react-core/deprecated';
 import { translate as __ } from 'foremanReact/common/I18n';
 import { Thead, Tr, Th, Tbody, Td, Table } from '@patternfly/react-table';
 import PropTypes from 'prop-types';
@@ -32,6 +33,7 @@ const CPUFlagsModal = ({ isOpen, onClose, flags, handleChange }) => {
             ouiaId="proxmox-server-cpu-flags-confirm"
             key="confirm"
             variant="primary"
+            style={{ width: 'auto' }}
             onClick={onClose}
           >
             {__('Confirm')}
@@ -40,6 +42,7 @@ const CPUFlagsModal = ({ isOpen, onClose, flags, handleChange }) => {
             ouiaId="proxmox-server-cpu-flags-reset"
             key="reset"
             variant="secondary"
+            style={{ width: 'auto' }}
             onClick={resetFlags}
           >
             {__('Reset')}
@@ -71,7 +74,9 @@ const CPUFlagsModal = ({ isOpen, onClose, flags, handleChange }) => {
                       onChange={handleChange}
                     >
                       {ProxmoxComputeSelectors.proxmoxCpuFlagsMap.map(flag => (
-                        <option value={flag.value}>{flag.label}</option>
+                        <option key={flag.value} value={flag.value}>
+                          {flag.label}
+                        </option>
                       ))}
                     </select>
                   </Td>

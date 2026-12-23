@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Title, PageSection, Button } from '@patternfly/react-core';
+import { Title, PageSection, Button, Flex } from '@patternfly/react-core';
 import { TimesIcon } from '@patternfly/react-icons';
 import { sprintf, translate as __ } from 'foremanReact/common/I18n';
 import PropTypes from 'prop-types';
@@ -134,13 +134,16 @@ const ProxmoxContainerNetwork = ({ network, bridges, paramScope }) => {
   return (
     <div>
       <PageSection padding={{ default: 'noPadding' }}>
-        <Button
-          ouiaId="proxmox-container-network-interface"
-          onClick={addInterface}
-          variant="secondary"
-        >
-          {__('Add Interface')}
-        </Button>
+        <Flex>
+          <Button
+            ouiaId="proxmox-container-network-interface"
+            onClick={addInterface}
+            variant="secondary"
+            style={{ width: 'auto' }}
+          >
+            {__('Add Interface')}
+          </Button>
+        </Flex>
         {interfaces.map(nic => (
           <div key={nic.id} style={{ position: 'relative' }}>
             <div

@@ -1,5 +1,11 @@
 import React, { useState } from 'react';
-import { Button, Title, Divider, PageSection } from '@patternfly/react-core';
+import {
+  Button,
+  Title,
+  Divider,
+  PageSection,
+  Flex,
+} from '@patternfly/react-core';
 import { TimesIcon } from '@patternfly/react-icons';
 import { translate as __ } from 'foremanReact/common/I18n';
 import PropTypes from 'prop-types';
@@ -37,16 +43,23 @@ const Rng = ({ initialRng, paramScope }) => {
   };
 
   return (
-    <PageSection padding={{ default: 'noPadding' }}>
-      <Button
-        ouiaId="proxmox-server-hardware-add-rng"
-        type="button"
-        variant="secondary"
-        onClick={addRng}
-        isDisabled={Boolean(rng)}
-      >
-        {__('Add VirtIO RNG')}
-      </Button>
+    <PageSection
+      hasBodyWrapper={false}
+      padding={{ default: 'noPadding' }}
+      style={{ marginBottom: '2rem' }}
+    >
+      <Flex>
+        <Button
+          ouiaId="proxmox-server-hardware-add-rng"
+          type="button"
+          variant="secondary"
+          style={{ width: 'auto' }}
+          onClick={addRng}
+          isDisabled={Boolean(rng)}
+        >
+          {__('Add VirtIO RNG')}
+        </Button>
+      </Flex>
       {rng && (
         <div style={{ marginTop: '2rem' }}>
           <div

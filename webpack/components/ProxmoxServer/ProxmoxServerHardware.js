@@ -152,6 +152,7 @@ const ProxmoxServerHardware = ({ hardware, paramScope }) => {
           <Button
             ouiaId="proxmox-server-hardware-cpu-flags"
             variant="link"
+            style={{ width: 'auto' }}
             onClick={handleModalToggle}
           >
             {__('Extra CPU Flags')}

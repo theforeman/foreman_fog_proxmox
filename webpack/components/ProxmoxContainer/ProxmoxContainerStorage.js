@@ -6,6 +6,7 @@ import {
   PageSection,
   Spinner,
   Bullseye,
+  Flex,
 } from '@patternfly/react-core';
 import { TimesIcon } from '@patternfly/react-icons';
 import { sprintf, translate as __ } from 'foremanReact/common/I18n';
@@ -184,13 +185,16 @@ const ProxmoxContainerStorage = ({
         </Title>
         <Divider component="li" style={{ marginBottom: '2rem' }} />
 
-        <Button
-          ouiaId="proxmox-container-storage-mountpoint-button"
-          onClick={addMountPoint}
-          variant="secondary"
-        >
-          {__('Add MountPoint')}
-        </Button>
+        <Flex>
+          <Button
+            ouiaId="proxmox-container-storage-mountpoint-button"
+            onClick={addMountPoint}
+            variant="secondary"
+            style={{ width: 'auto' }}
+          >
+            {__('Add MountPoint')}
+          </Button>
+        </Flex>
 
         {mountPoints.map(mountPoint => (
           <div key={mountPoint.id} style={{ position: 'relative' }}>

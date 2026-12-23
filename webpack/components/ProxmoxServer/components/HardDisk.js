@@ -116,19 +116,19 @@ const HardDisk = ({
       <input
         name={hdd?.storageType?.name}
         type="hidden"
-        value={hdd?.storageType?.value}
+        value={hdd?.storageType?.value ?? ''}
         onChange={handleChange}
       />
       <input
         name={hdd?.id?.name}
         type="hidden"
-        value={hdd?.id?.value}
+        value={hdd?.id?.value ?? ''}
         onChange={handleChange}
       />
       <input
         name={hdd?.volid?.name}
         type="hidden"
-        value={hdd?.volid?.value}
+        value={hdd?.volid?.value ?? ''}
         onChange={handleChange}
       />
       <InputField

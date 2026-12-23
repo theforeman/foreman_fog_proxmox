@@ -120,11 +120,11 @@ module ForemanFogProxmox
     end
 
     def token
-      attrs[:token]
+      decrypt_field(attrs[:token])
     end
 
     def token=(value)
-      attrs[:token] = value
+      attrs[:token] = encrypt_field(value)
     end
 
     private

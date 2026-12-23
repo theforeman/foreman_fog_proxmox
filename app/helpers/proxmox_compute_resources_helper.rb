@@ -26,9 +26,9 @@ module ProxmoxComputeResourcesHelper
     logger.warn("failed to get identity client version: #{e}")
     raise e
   else
-    return 'Never' if expire == 0
+    return 'Never' if expire.blank? || expire.to_i.zero?
 
-    Time.at(expire).utc
+    Time.at(expire.to_i).utc
   end
 
   def cluster_nodes(compute_resource)

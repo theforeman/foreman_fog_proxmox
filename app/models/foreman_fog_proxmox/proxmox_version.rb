@@ -32,12 +32,27 @@ module ForemanFogProxmox
       ForemanFogProxmox::Semver.to_semver(version) >= ForemanFogProxmox::Semver.to_semver('5.3.0')
     end
 
+    def authentication_error
+      return @authentication_error if defined?(@authentication_error)
+
+      @authentication_error = begin
+        identity_client&.read_version
+        nil
+      rescue Excon::Errors::Unauthorized => e
+        token_expired?(e) ? 'User token expired' : unauthorized_message
+      rescue ::Foreman::Exception => e
+        e.message if e.message == 'User token expired' || e.message.start_with?('Authentication Failure')
+      rescue StandardError
+        nil
+      end
+    end
+
     def version
       v = identity_client.read_version if identity_client
       v ? v['version'] : 'Unknown'
-    rescue ::Foreman::Exception => e
-      logger.warn("Foreman::Exception => failed to fetch identity client version: #{e}")
-      'Unkown' if e.message == 'User token expired'
+    rescue ::Foreman::Exception, Excon::Errors::Unauthorized => e
+      logger.warn("failed to fetch Proxmox version: #{e.message}")
+      'Unknown'
     rescue StandardError => e
       logger.warn("failed to get identity client version: #{e}")
       raise e

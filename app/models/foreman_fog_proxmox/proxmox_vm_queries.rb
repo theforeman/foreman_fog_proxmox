@@ -25,6 +25,8 @@ module ForemanFogProxmox
     def nodes
       nodes = client.nodes.all if client
       nodes&.sort_by(&:node)
+    rescue Excon::Errors::Unauthorized => e
+      raise ::Foreman::Exception, token_expired?(e) ? 'User token expired' : unauthorized_message
     end
 
     def available_nodes

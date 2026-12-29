@@ -20,10 +20,10 @@
 module ProxmoxComputeResourcesHelper
   def user_token_expiration_date(compute_resource)
     expire = compute_resource.current_user_token_expire
-  rescue ::Foreman::Exception => e
-    'Has already expired. Please edit the compute resource to set a new valid one.' if e.message == 'User token expired'
+  rescue ::Foreman::Exception, Excon::Errors::Unauthorized
+    'Unknown'
   rescue StandardError => e
-    logger.warn("failed to get identity client version: #{e}")
+    logger.warn("failed to get user token expiration: #{e}")
     raise e
   else
     return 'Never' if expire.blank? || expire.to_i.zero?
@@ -33,8 +33,8 @@ module ProxmoxComputeResourcesHelper
 
   def cluster_nodes(compute_resource)
     nodes = compute_resource.nodes ? compute_resource.nodes.collect(&:node) : []
-  rescue ::Foreman::Exception => e
-    [] if e.message == 'User token expired'
+  rescue ::Foreman::Exception, Excon::Errors::Unauthorized
+    []
   rescue StandardError => e
     logger.warn("failed to get cluster nodes: #{e}")
     raise e

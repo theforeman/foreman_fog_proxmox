@@ -178,6 +178,12 @@ module ForemanFogProxmox
       raise ::Foreman::Exception, error_message(e)
     end
 
+    def unauthorized_message
+      _('Authentication Failure: The Proxmox credentials are invalid, expired or the user token ' \
+        'has been deleted from the Proxmox server. ' \
+        'Please edit the compute resource to set new valid credentials.')
+    end
+
     def error_message(e)
       reason = e.respond_to?(:response) && e.response ? e.response.reason_phrase : e.message
       "Failed to create Proxmox compute resource: #{reason}.

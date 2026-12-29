@@ -39,3 +39,14 @@ along with ForemanFogProxmox. If not, see <http://www.gnu.org/licenses/>. %>
   <td><%= _("Cluster nodes") %></td>
   <td><%= cluster_nodes(@compute_resource) %></td>
 </tr>
+<% if @compute_resource.authentication_error %>
+<tr>
+  <td colspan="2">
+    <div class="alert alert-danger">
+      <span class="pficon pficon-error-circle-o"></span>
+      <%= auth_error == 'User token expired' ? _('The user token has expired.') : _('Proxmox authentication failed.') %>
+      <%= _('The user token is invalid, expired or has been deleted on the Proxmox server. Please edit this compute resource to set new valid credentials.') %>
+    </div>
+  </td>
+</tr>
+<% end %>

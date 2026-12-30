@@ -90,12 +90,12 @@ module ForemanFogProxmox
       node_a_bridges = [{ iface: 'vmbr0' }]
       node_b_bridges = [{ iface: 'vmbr1' }]
       @compute_resource.stubs(:nodes).returns([node_a, offline_node, node_b])
-      @compute_resource.expects(:storages).with('node-offline', nil).returns([])
-      @compute_resource.expects(:bridges).with('node-offline').returns([])
-      @compute_resource.expects(:storages).with('node-a', nil).returns(node_a_storages)
-      @compute_resource.expects(:storages).with('node-b', nil).returns(node_b_storages)
-      @compute_resource.expects(:bridges).with('node-a').returns(node_a_bridges)
-      @compute_resource.expects(:bridges).with('node-b').returns(node_b_bridges)
+      @compute_resource.expects(:storages).with(nil, nil, node: offline_node).returns([])
+      @compute_resource.expects(:bridges).with(node: offline_node).returns([])
+      @compute_resource.expects(:storages).with(nil, nil, node: node_a).returns(node_a_storages)
+      @compute_resource.expects(:storages).with(nil, nil, node: node_b).returns(node_b_storages)
+      @compute_resource.expects(:bridges).with(node: node_a).returns(node_a_bridges)
+      @compute_resource.expects(:bridges).with(node: node_b).returns(node_b_bridges)
 
       get :metadata, params: { :compute_resource_id => @compute_resource.id }, session: set_session_user
       assert_response :success
@@ -136,9 +136,10 @@ module ForemanFogProxmox
 
     ['pools', 'images'].each do |section|
       test "metadata preserves other sections when #{section} fails" do
-        @compute_resource.stubs(:nodes).returns([stub(node: 'healthy', status: 'online')])
-        @compute_resource.stubs(:storages).with('healthy', nil).returns([{ storage: 'local' }])
-        @compute_resource.stubs(:bridges).with('healthy').returns([{ iface: 'vmbr0' }])
+        node = stub(node: 'healthy', status: 'online')
+        @compute_resource.stubs(:nodes).returns([node])
+        @compute_resource.stubs(:storages).with(nil, nil, node: node).returns([{ storage: 'local' }])
+        @compute_resource.stubs(:bridges).with(node: node).returns([{ iface: 'vmbr0' }])
         @compute_resource.stubs(:pools).returns([{ poolid: 'pool-a' }])
         @compute_resource.stubs(:images).returns([{ uuid: nil, name: 'image-a' }])
         error = StandardError.new("#{section} unavailable")
@@ -180,19 +181,18 @@ module ForemanFogProxmox
     end
 
     test 'metadata preserves successful sections when storage or bridge requests fail' do
-      @compute_resource.stubs(:nodes).returns([
-                                                stub(node: 'storage-failure', status: 'online'),
-                                                stub(node: 'bridge-failure', status: 'online'),
-                                                stub(node: 'healthy', status: 'online'),
-                                              ])
+      storage_failure_node = stub(node: 'storage-failure', status: 'online')
+      bridge_failure_node = stub(node: 'bridge-failure', status: 'online')
+      healthy_node = stub(node: 'healthy', status: 'online')
+      @compute_resource.stubs(:nodes).returns([storage_failure_node, bridge_failure_node, healthy_node])
       storage_error = StandardError.new('storage request failed')
       bridge_error = StandardError.new('bridge request failed')
-      @compute_resource.expects(:storages).with('storage-failure', nil).raises(storage_error)
-      @compute_resource.expects(:bridges).with('storage-failure').returns([{ iface: 'vmbr1' }])
-      @compute_resource.expects(:storages).with('bridge-failure', nil).returns([{ storage: 'preserved' }])
-      @compute_resource.expects(:bridges).with('bridge-failure').raises(bridge_error)
-      @compute_resource.expects(:storages).with('healthy', nil).returns([{ storage: 'local' }])
-      @compute_resource.expects(:bridges).with('healthy').returns([{ iface: 'vmbr0' }])
+      @compute_resource.expects(:storages).with(nil, nil, node: storage_failure_node).raises(storage_error)
+      @compute_resource.expects(:bridges).with(node: storage_failure_node).returns([{ iface: 'vmbr1' }])
+      @compute_resource.expects(:storages).with(nil, nil, node: bridge_failure_node).returns([{ storage: 'preserved' }])
+      @compute_resource.expects(:bridges).with(node: bridge_failure_node).raises(bridge_error)
+      @compute_resource.expects(:storages).with(nil, nil, node: healthy_node).returns([{ storage: 'local' }])
+      @compute_resource.expects(:bridges).with(node: healthy_node).returns([{ iface: 'vmbr0' }])
       Foreman::Logging.expects(:exception).with('Failed to load Proxmox storages for node storage-failure', storage_error)
       Foreman::Logging.expects(:exception).with('Failed to load Proxmox bridges for node bridge-failure', bridge_error)
 
@@ -215,12 +215,13 @@ module ForemanFogProxmox
 
     ['storages', 'bridges'].each do |section|
       test "metadata keeps node when #{section} fails and the other section is empty" do
-        @compute_resource.stubs(:nodes).returns([stub(node: 'partial', status: 'online')])
-        @compute_resource.stubs(:storages).with('partial', nil).returns([])
-        @compute_resource.stubs(:bridges).with('partial').returns([])
+        node = stub(node: 'partial', status: 'online')
+        @compute_resource.stubs(:nodes).returns([node])
+        @compute_resource.stubs(:storages).with(nil, nil, node: node).returns([])
+        @compute_resource.stubs(:bridges).with(node: node).returns([])
         error = StandardError.new("#{section} unavailable")
-        args = section == 'storages' ? ['partial', nil] : ['partial']
-        @compute_resource.expects(section.to_sym).with(*args).raises(error)
+        args = section == 'storages' ? [nil, nil] : []
+        @compute_resource.expects(section.to_sym).with(*args, node: node).raises(error)
         Foreman::Logging.expects(:exception).with("Failed to load Proxmox #{section} for node partial", error)
 
         get :metadata, params: { :compute_resource_id => @compute_resource.id }, session: set_session_user
@@ -236,10 +237,11 @@ module ForemanFogProxmox
     end
 
     test 'metadata returns empty node metadata when all nodes fail' do
-      @compute_resource.stubs(:nodes).returns([stub(node: 'offline')])
+      node = stub(node: 'offline')
+      @compute_resource.stubs(:nodes).returns([node])
       error = StandardError.new('node is offline')
-      @compute_resource.expects(:storages).with('offline', nil).raises(error)
-      @compute_resource.expects(:bridges).with('offline').raises(error)
+      @compute_resource.expects(:storages).with(nil, nil, node: node).raises(error)
+      @compute_resource.expects(:bridges).with(node: node).raises(error)
       Foreman::Logging.expects(:exception).with('Failed to load Proxmox storages for node offline', error)
       Foreman::Logging.expects(:exception).with('Failed to load Proxmox bridges for node offline', error)
 
@@ -279,8 +281,8 @@ module ForemanFogProxmox
         shared: 1,
       }
       @compute_resource.stubs(:nodes).returns([node_a, node_b])
-      @compute_resource.expects(:storages).with('node-a', nil).returns([shared_storage])
-      @compute_resource.expects(:storages).with('node-b', nil).returns([shared_storage])
+      @compute_resource.expects(:storages).with(nil, nil, node: node_a).returns([shared_storage])
+      @compute_resource.expects(:storages).with(nil, nil, node: node_b).returns([shared_storage])
 
       get :metadata, params: { :compute_resource_id => @compute_resource.id }, session: set_session_user
       assert_response :success
@@ -302,7 +304,7 @@ module ForemanFogProxmox
       ]
       service = storage_service(inventory)
       service.expects(:list_volumes).never
-      @compute_resource.stubs(:nodes).returns([stub(node: 'proxmox', status: 'online')])
+      @compute_resource.stubs(:nodes).returns([@storage_node])
 
       get :metadata, params: { compute_resource_id: @compute_resource.id }, session: set_session_user
 
@@ -334,9 +336,10 @@ module ForemanFogProxmox
       service = mock('storage service')
       service.expects(:list_storages).with('proxmox', {}).returns(storages)
       collection = Fog::Proxmox::Compute::Storages.new(service: service, node_id: 'proxmox')
-      node = stub(storages: collection, status: 'online')
+      node = stub(node: 'proxmox', storages: collection, status: 'online')
+      @storage_node = node
       nodes = mock('nodes')
-      nodes.expects(:get).with('proxmox').returns(node)
+      nodes.stubs(:get).with('proxmox').returns(node)
       @compute_resource.unstub(:storages)
       @compute_resource.stubs(:client).returns(stub(nodes: nodes))
       service

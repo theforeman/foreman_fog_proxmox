@@ -81,6 +81,53 @@ module ForemanFogProxmox
       end
     end
 
+    describe 'queries with a supplied node' do
+      before do
+        @cr = FactoryBot.build_stubbed(:proxmox_cr)
+        @node = stub(node: 'pve1', status: 'online')
+        @cr.expects(:default_node_id).never
+      end
+
+      it 'reads and filters storage without discovering nodes' do
+        enabled = stub(storage: 'local', enabled: 1, active: 1)
+        disabled = stub(storage: 'disabled', enabled: 0, active: 1)
+        storages = mock('storages')
+        storages.expects(:all).twice.returns([disabled, enabled])
+        storages.expects(:list_by_content_type).with('images').returns([enabled])
+        @node.stubs(:storages).returns(storages)
+        @cr.expects(:client).never
+
+        assert_equal [enabled], @cr.storages('pve1', nil, node: @node)
+        assert_equal [enabled], @cr.storages(nil, nil, node: @node)
+        assert_equal [enabled], @cr.storages(node: @node)
+      end
+
+      it 'constructs the network model without discovering nodes' do
+        networks = mock('networks')
+        networks.expects(:all).with(type: 'any_bridge').returns([
+                                                                  stub(iface: 'vmbr1'), stub(iface: 'vmbr0')
+                                                                ])
+        network_nodes = mock('network nodes')
+        network_nodes.expects(:get).never
+        network_nodes.expects(:all).never
+        network_nodes.expects(:new).with(node: 'pve1', status: 'online')
+                     .returns(stub(status: 'online', networks: networks))
+        @cr.stubs(:network_client).returns(stub(nodes: network_nodes))
+
+        assert_equal %w[vmbr0 vmbr1], @cr.bridges(node: @node).map(&:iface)
+      end
+
+      it 'skips storage and network requests for a supplied offline node' do
+        @node.stubs(:status).returns('offline')
+        @cr.expects(:client).never
+        @cr.expects(:network_client).never
+        @node.expects(:storages).never
+
+        assert_empty @cr.storages(node: @node)
+        assert_empty @cr.bridges(node: @node)
+      end
+    end
+
     describe 'vms' do
       it 'lists servers and containers only from online nodes' do
         cr = ForemanFogProxmox::Proxmox.new
@@ -103,11 +150,37 @@ module ForemanFogProxmox
         @node = mock('node')
         @node.stubs(:status).returns('online')
         @node.stubs(:storages).returns(@storages_collection)
-        nodes = mock('nodes')
-        nodes.stubs(:get).with('proxmox').returns(@node)
+        @storage_nodes = mock('nodes')
+        @storage_nodes.stubs(:get).with('proxmox').returns(@node)
         client = mock('client')
-        client.stubs(:nodes).returns(nodes)
+        client.stubs(:nodes).returns(@storage_nodes)
         @cr.stubs(:client).returns(client)
+      end
+
+      it 'uses the default node and images filter when called without arguments' do
+        storage = OpenStruct.new(storage: 'local', enabled: 1, active: 1)
+        @cr.expects(:default_node_id).returns('proxmox')
+        @storages_collection.expects(:list_by_content_type).with('images').returns([storage])
+
+        assert_equal [storage], @cr.storages
+      end
+
+      it 'uses the default node and preserves the filter when the node ID is nil' do
+        storage = OpenStruct.new(storage: 'local', enabled: 1, active: 1)
+        @cr.expects(:default_node_id).returns('proxmox')
+        @storages_collection.expects(:list_by_content_type).with('iso').returns([storage])
+
+        assert_equal [storage], @cr.storages(nil, 'iso')
+      end
+
+      it 'falls back to the default node when the requested node is not found' do
+        storage = OpenStruct.new(storage: 'local', enabled: 1, active: 1)
+        @storage_nodes.expects(:get).with('missing').returns(nil)
+        @cr.expects(:default_node).returns(@node)
+        @cr.expects(:default_node_id).never
+        @storages_collection.expects(:list_by_content_type).with('images').returns([storage])
+
+        assert_equal [storage], @cr.storages('missing')
       end
 
       it 'does not query storages on an offline node' do
